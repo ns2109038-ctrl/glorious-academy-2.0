@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  name          String
+  email         String         @unique
+  passwordHash  String
+  role          Role           @default(STUDENT)
+  className     String?
+  board         String?
+  photoUrl      String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  courses       Enrollment[]
+  progress      Progress[]
+  quizResults   QuizResult[]
+  subscriptions Subscription[]
+  payments      Payment[]
+  notifications Notification[]
+  comments      LiveComment[]
+  taughtCourses Course[]
+  liveClasses   LiveClass[]
+}
+
+model Course {
+  id          Int          @id @default(autoincrement())
+  title       String
+  subject     String
+  board       String
+  description String?
+  price       Float        @default(0)
+  isPremium   Boolean      @default(false)
+  teacherId   Int?
+  teacher     User?        @relation(fields: [teacherId], references: [id])
+  chapters    Chapter[]
+  enrollments Enrollment[]
+  createdAt   DateTime     @default(now())
+}
+
+model Enrollment {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  courseId  Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, courseId])
+}
+
+model Chapter {
+  id        Int       @id @default(autoincrement())
+  courseId  Int
+  title     String
+  sortOrder Int       @default(0)
+  course    Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lectures  Lecture[]
+  pdfs      PdfNote[]
+  quizzes   Quiz[]
+}
+
+model Lecture {
+  id          Int        @id @default(autoincrement())
+  chapterId   Int
+  title       String
+  videoUrl    String
+  durationMin Int        @default(0)
+  chapter     Chapter    @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  progress    Progress[]
+}
+
+model PdfNote {
+  id        Int     @id @default(autoincrement())
+  chapterId Int
+  title     String
+  fileUrl   String
+  isPremium Boolean @default(false)
+  chapter   Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+}
+
+model Progress {
+  id        Int     @id @default(autoincrement())
+  userId    Int
+  lectureId Int
+  watched   Int     @default(0)
+  completed Boolean @default(false)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lecture   Lecture @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lectureId])
+}
+
+model Quiz {
+  id        Int          @id @default(autoincrement())
+  chapterId Int
+  title     String
+  duration  Int
+  chapter   Chapter      @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  questions Question[]
+  results   QuizResult[]
+}
+
+model Question {
+  id      Int    @id @default(autoincrement())
+  quizId  Int
+  text    String
+  options Json
+  answer  String
+  quiz    Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model QuizResult {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  quizId    Int
+  score     Int
+  total     Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model LiveClass {
+  id           Int           @id @default(autoincrement())
+  title        String
+  teacherId    Int
+  startAt      DateTime
+  meetingUrl   String?
+  recordingUrl String?
+  teacher      User          @relation(fields: [teacherId], references: [id])
+  comments     LiveComment[]
+}
+
+model LiveComment {
+  id          Int       @id @default(autoincrement())
+  liveClassId Int
+  userId      Int
+  text        String
+  createdAt   DateTime  @default(now())
+  liveClass   LiveClass @relation(fields: [liveClassId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Subscription {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  plan      String
+  status    SubscriptionStatus @default(ACTIVE)
+  startsAt  DateTime           @default(now())
+  expiresAt DateTime?
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  amount    Float
+  provider  String
+  orderId   String?
+  paymentId String?
+  status    PaymentStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
