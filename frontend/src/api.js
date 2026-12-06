@@ -3,7 +3,7 @@ import axios from "axios";
 // Use relative /api endpoint so Vite proxy automatically routes to backend
 // whether accessed from localhost, mobile phone on Wi-Fi, or public tunnel!
 export const api = axios.create({
-  baseURL: "/api"
+  baseURL: import.meta.env.VITE_API_URL || "/api"
 });
 
 api.interceptors.request.use((config) => {
